@@ -1,0 +1,29 @@
+services:
+  zg-biondi:
+    image: nginx:alpine
+    container_name: zg-biondi
+    restart: unless-stopped
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+    networks:
+      - coolify
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      # Router HTTPS — responds on biondi subdomain + zeissgonzalo apex + www
+      - traefik.http.routers.zg-biondi-https.rule=Host(`zg.biondi.com.ar`) || Host(`zeissgonzalo.com`) || Host(`www.zeissgonzalo.com`)
+      - traefik.http.routers.zg-biondi-https.entrypoints=https
+      - traefik.http.routers.zg-biondi-https.tls=true
+      - traefik.http.routers.zg-biondi-https.tls.certresolver=letsencrypt
+      - traefik.http.routers.zg-biondi-https.service=zg-biondi
+      - traefik.http.services.zg-biondi.loadbalancer.server.port=80
+      # Router HTTP -> redirect to HTTPS (same hosts)
+      - traefik.http.routers.zg-biondi-http.rule=Host(`zg.biondi.com.ar`) || Host(`zeissgonzalo.com`) || Host(`www.zeissgonzalo.com`)
+      - traefik.http.routers.zg-biondi-http.entrypoints=http
+      - traefik.http.routers.zg-biondi-http.middlewares=zg-biondi-redirect
+      - traefik.http.middlewares.zg-biondi-redirect.redirectscheme.scheme=https
+      - traefik.http.middlewares.zg-biondi-redirect.redirectscheme.permanent=true
+
+networks:
+  coolify:
+    external: true
